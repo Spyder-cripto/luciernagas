@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Imagen para el estado de WhatsApp</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 1080px; height: 1920px; overflow: hidden; position: relative; text-align: center;
+    font-family: "Segoe UI", system-ui, sans-serif; color: #f4f0dc;
+    background: linear-gradient(#0b1630 0%, #13294a 55%, #1d3f4f 100%); }
+  div, svg { position: absolute; }
+  .linea { left: 0; width: 1080px; }
+  h { display: block; }
+  .bicho { width: 190px; height: 190px; border-radius: 50%; line-height: 190px; font-size: 84px; font-weight: 800; color: #3b2d00;
+    background: radial-gradient(circle, #fffbd1 0%, #ffe45c 55%, #e6b31e 100%); box-shadow: 0 0 60px 20px #ffdf5a77; z-index: 1; }
+  .bicho::before, .bicho::after { content: ""; position: absolute; top: -28px; width: 88px; height: 64px; border-radius: 50%; background: #cfe8ff66; }
+  .bicho::before { left: -18px; transform: rotate(35deg); }
+  .bicho::after { right: -18px; transform: rotate(-35deg); }
+  .apagada { background: radial-gradient(circle, #5d7590 0%, #34495f 70%, #27384a 100%); box-shadow: 0 0 24px 6px #8fb8e044;
+    color: #c4d4e4; }
+</style>
+</head>
+<body>
+  <div class="linea" style="top:130px; font:italic 700 150px Georgia,serif; color:#ffe98a; text-shadow:0 0 60px #e8c23baa">Luciérnagas</div>
+  <div class="linea" style="top:340px; font-size:58px; font-weight:700">¿Cuántos números recuerdas?</div>
+
+  <div class="bicho" style="left:140px; top:500px">14</div>
+  <div class="bicho" style="left:700px; top:540px">57</div>
+  <div class="bicho" style="left:430px; top:690px">8</div>
+  <div class="bicho apagada" style="left:110px; top:830px">?</div>
+  <div class="bicho" style="left:760px; top:860px">33</div>
+  <div class="bicho apagada" style="left:420px; top:970px">?</div>
+
+  <div class="linea" style="top:1210px; font-size:44px; line-height:1.5; color:#c4d4e4">Míralas, se apagan<br>y tócalas de menor a mayor.</div>
+  <div class="linea" style="top:1350px; font-size:48px; font-weight:700; color:#ff9a9a">Un solo fallo y se acaba.</div>
+  <div style="left:110px; top:1436px; width:860px; height:92px; border-radius:50px; background:#ffd95e; color:#1b2440; font-size:40px; font-weight:800; line-height:92px">spyder-cripto.github.io/luciernagas</div>
+
+  <svg style="left:0; bottom:0; width:1080px; height:220px" viewBox="0 0 400 90" preserveAspectRatio="none">
+    <path fill="#0c2a27" d="M0 90V45L12 62 20 20 30 60 48 35 55 66 70 28 80 64 104 44 112 70 135 30 142 66 165 50 175 70 196 24 204 64 228 46 238 68 258 32 266 66 290 48 298 70 318 22 328 62 350 42 358 68 378 26 386 60 400 40V90Z"/>
+  </svg>
+</body>
+</html>

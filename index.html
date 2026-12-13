@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b1630">
+<meta property="og:title" content="Luciérnagas · juego de memoria">
+<meta property="og:description" content="¿Cuántos números recuerdas? Un solo fallo y se acaba.">
+<meta property="og:image" content="https://spyder-cripto.github.io/luciernagas/estado-whatsapp.png">
+<title>Luciérnagas · juego de memoria</title>
+<meta name="claude:search" content="Juego de memorizar números: se encienden luciérnagas numeradas, se apagan y hay que tocarlas de menor a mayor. Tres dificultades con nueve o doce niveles, sin segundas oportunidades: un fallo termina la partida. Sobre un cielo nocturno.">
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    color: #f4f0dc; background: #050a18;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  #app {
+    position: relative; margin: 0 auto; width: 100%; max-width: 480px;
+    height: 100%; height: 100dvh; overflow: hidden;
+    background: linear-gradient(#0b1630 0%, #13294a 55%, #1d3f4f 100%);
+  }
+  #cielo, #hierba { position: absolute; left: 0; width: 100%; pointer-events: none; }
+  #cielo { top: 0; height: 100%; }
+  #hierba { bottom: 0; height: 90px; }
+  .pantalla {
+    position: absolute; inset: 0; display: none; flex-direction: column;
+    align-items: center; justify-content: center; gap: 16px;
+    padding: 70px 24px 40px; text-align: center;
+  }
+  .pantalla.visible { display: flex; }
+  h1 { font: italic 700 46px Georgia, serif; color: #ffe98a; text-shadow: 0 0 22px #e8c23b88; }
+  h2 { font: 700 30px Georgia, serif; color: #ffe98a; }
+  p { line-height: 1.5; color: #c4d4e4; max-width: 300px; }
+  button { font: inherit; cursor: pointer; border: 0; color: inherit; }
+  .boton {
+    background: #ffd95e; color: #1b2440; font-weight: 700; font-size: 19px;
+    padding: 14px 24px; border-radius: 40px; min-width: 210px;
+    box-shadow: 0 5px 0 #b8922b;
+  }
+  .boton:active { transform: translateY(4px); box-shadow: 0 1px 0 #b8922b; }
+  .boton.suave { background: #2c4a6b; color: #f4f0dc; box-shadow: 0 5px 0 #17293f; }
+  #sonido {
+    position: absolute; top: 12px; right: 12px; z-index: 20; width: 46px; height: 46px;
+    border-radius: 50%; background: #2c4a6bcc; font-size: 20px;
+  }
+
+  /* niveles */
+  .pestanas { display: flex; gap: 8px; }
+  .pestanas button { padding: 10px 18px; border-radius: 30px; background: #2c4a6b; font-weight: 600; }
+  .pestanas button.activa { background: #ffd95e; color: #1b2440; }
+  #rejilla { display: grid; grid-template-columns: repeat(3, 84px); gap: 14px; }
+  .nivel { height: 78px; border-radius: 18px; background: #24456488; border: 2px solid #6b93b866;
+    font-size: 26px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .nivel small { font-size: 13px; color: #ffd95e; letter-spacing: 1px; }
+  .nivel:disabled { opacity: .35; cursor: default; }
+
+  /* partida */
+  #juego { justify-content: flex-start; padding: 0; }
+  #marcador { width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 70px 0 12px; height: 70px; font-weight: 700; font-size: 18px; }
+  #pausa { width: 46px; height: 46px; border-radius: 50%; background: #2c4a6b; }
+  #reloj { font-size: 26px; color: #ffe98a; min-width: 70px; }
+  #aviso { height: 26px; font-size: 16px; color: #a9c4dc; }
+  #campo { position: relative; flex: 1; width: 100%; margin-bottom: 6px; }
+  #listo { margin-bottom: 26px; z-index: 2; }
+  .bicho {
+    position: absolute; transform: translate(-50%, -50%); border-radius: 50%;
+    font-weight: 800; color: #3b2d00; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle, #fffbd1 0%, #ffe45c 55%, #e6b31e 100%);
+    box-shadow: 0 0 18px 6px #ffdf5a88;
+    animation: flotar 2.6s ease-in-out infinite alternate;
+  }
+  .bicho::before, .bicho::after { /* alas */
+    content: ""; position: absolute; top: -16%; width: 46%; height: 34%;
+    border-radius: 50%; background: #cfe8ff66; z-index: -1;
+  }
+  .bicho::before { left: -10%; transform: rotate(35deg); }
+  .bicho::after { right: -10%; transform: rotate(-35deg); }
+  .bicho span { transition: opacity .25s; }
+  .bicho.oculta { background: radial-gradient(circle, #5d7590 0%, #34495f 70%, #27384a 100%);
+    box-shadow: 0 0 8px 2px #8fb8e044; }
+  .bicho.oculta span { opacity: 0; }
+  .bicho.atrapada { background: radial-gradient(circle, #eaffdc 0%, #95e06b 60%, #4fa93a 100%);
+    box-shadow: 0 0 18px 6px #8ee56f77; }
+  .bicho.atrapada span, .bicho.revelada span { opacity: 1; }
+  .bicho.mal { background: #e4585f; color: #fff; box-shadow: 0 0 20px 8px #e4585f88; }
+  .bicho.mal span { opacity: 1; }
+  @keyframes flotar { from { margin-top: -3px; } to { margin-top: 4px; } }
+
+  /* ventanas */
+  .ventana { position: absolute; inset: 0; z-index: 10; display: none; flex-direction: column;
+    align-items: center; justify-content: center; gap: 16px; background: #050a18ee; text-align: center; padding: 24px; }
+  .ventana.visible { display: flex; }
+  #puntos { font-size: 40px; font-weight: 800; }
+</style>
+</head>
+<body>
+<div id="app">
+  <svg id="cielo" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <circle cx="320" cy="140" r="30" fill="#f6efcb"/><circle cx="333" cy="132" r="27" fill="#0f1d3a"/>
+    <g fill="#fff" opacity=".6">
+      <circle cx="150" cy="50" r="1.5"/><circle cx="260" cy="110" r="2"/><circle cx="340" cy="190" r="1.5"/>
+      <circle cx="40" cy="220" r="1.5"/><circle cx="200" cy="180" r="1"/><circle cx="310" cy="60" r="1"/>
+      <circle cx="120" cy="300" r="1"/><circle cx="370" cy="330" r="2"/><circle cx="25" cy="420" r="1"/>
+    </g>
+  </svg>
+  <svg id="hierba" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#0c2a27" d="M0 90V45L12 62 20 20 30 60 48 35 55 66 70 28 80 64 104 44 112 70 135 30 142 66 165 50 175 70 196 24 204 64 228 46 238 68 258 32 266 66 290 48 298 70 318 22 328 62 350 42 358 68 378 26 386 60 400 40V90Z"/>
+  </svg>
+
+  <button id="sonido" aria-label="Sonido">🔊</button>
+
+  <section class="pantalla visible" id="inicio">
+    <h1>Luciérnagas</h1>
+    <p>Memoriza los números antes de que se apague la luz y después tócalas en orden, de menor a mayor. Un solo fallo y se acaba.</p>
+    <button class="boton" data-ir="niveles">Jugar</button>
+  </section>
+
+  <section class="pantalla" id="niveles">
+    <h2>Elige la noche</h2>
+    <div class="pestanas"></div>
+    <p id="descripcion"></p>
+    <div id="rejilla"></div>
+    <button class="boton suave" data-ir="inicio">Volver</button>
+  </section>
+
+  <section class="pantalla" id="juego">
+    <div id="marcador">
+      <button id="pausa" aria-label="Pausa">❚❚</button>
+      <span id="titulo"></span>
+      <span id="reloj"></span>
+      <span></span>
+    </div>
+    <div id="aviso"></div>
+    <div id="campo"></div>
+    <button class="boton" id="listo">¡Ya me los sé!</button>
+  </section>
+
+  <div class="ventana" id="enPausa">
+    <h2>En pausa</h2>
+    <button class="boton" id="seguir">Seguir</button>
+    <button class="boton suave" data-accion="repetir">Empezar otra vez</button>
+    <button class="boton suave" data-ir="niveles">Niveles</button>
+  </div>
+
+  <div class="ventana" id="final">
+    <h2 id="resultado"></h2>
+    <div id="puntos"></div>
+    <p id="record"></p>
+    <button class="boton" id="siguiente">Siguiente nivel</button>
+    <button class="boton suave" data-accion="repetir">Repetir</button>
+    <button class="boton suave" data-ir="niveles">Niveles</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const MODOS = {
+  facil:   { nombre: "Fácil",   texto: "De 3 a 11 luciérnagas, números seguidos.",        base: 3, segundos: 1.5,  salteados: false },
+  medio:   { nombre: "Medio",   texto: "De 5 a 13 luciérnagas y menos tiempo.",           base: 5, segundos: 1.1,  salteados: false },
+  dificil: { nombre: "Difícil", texto: "De 3 a 14 luciérnagas con números salteados.",   base: 3, niveles: 12, segundos: 1.0,  salteados: true  }
+};
+const nivelesDe = m => MODOS[m].niveles || 9;
+const $ = id => document.getElementById(id);
+
+/* ---------- datos guardados ---------- */
+let datos = {};
+try { datos = JSON.parse(localStorage.getItem("luciernagas")) || {}; } catch (e) {}
+const guardar = () => { try { localStorage.setItem("luciernagas", JSON.stringify(datos)); } catch (e) {} };
+const marca = (modo, n) => datos[modo + n];   // { puntos }
+
+/* ---------- sonido (generado, sin archivos) ---------- */
+let audio = null, sonando = datos.sonido !== false;
+function nota(frec, dur = .18, retraso = 0, tipo = "sine", vol = .18) {
+  if (!sonando) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    const t = audio.currentTime + retraso, o = audio.createOscillator(), g = audio.createGain();
+    o.type = tipo; o.frequency.value = frec;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+const ESCALA = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+function pintarSonido() { $("sonido").textContent = sonando ? "🔊" : "🔇"; }
+$("sonido").onclick = () => { sonando = !sonando; datos.sonido = sonando; guardar(); pintarSonido(); nota(784); };
+
+/* ---------- pantallas ---------- */
+let modo = "facil", partida = null;
+function ir(id) {
+  document.querySelectorAll(".pantalla").forEach(p => p.classList.toggle("visible", p.id === id));
+  document.querySelectorAll(".ventana").forEach(v => v.classList.remove("visible"));
+  if (id !== "juego") { pararReloj(); partida = null; }
+  if (id === "niveles") pintarNiveles();
+}
+document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => ir(b.dataset.ir));
+document.querySelectorAll("[data-accion=repetir]").forEach(b => b.onclick = () => empezar(partida.nivel));
+
+function pintarNiveles() {
+  const pestanas = document.querySelector(".pestanas");
+  pestanas.innerHTML = "";
+  for (const [clave, m] of Object.entries(MODOS)) {
+    const b = document.createElement("button");
+    b.textContent = m.nombre;
+    b.className = clave === modo ? "activa" : "";
+    b.onclick = () => { modo = clave; pintarNiveles(); };
+    pestanas.appendChild(b);
+  }
+  $("descripcion").textContent = MODOS[modo].texto;
+  $("rejilla").innerHTML = "";
+  $("rejilla").style.gridTemplateColumns = nivelesDe(modo) > 9 ? "repeat(4, 70px)" : "";
+  for (let n = 1; n <= nivelesDe(modo); n++) {
+    const m = marca(modo, n), b = document.createElement("button");
+    b.className = "nivel";
+    b.disabled = n > 1 && !marca(modo, n - 1);
+    b.innerHTML = `${b.disabled ? "🔒" : n}<small>${m ? "✓" : "&nbsp;"}</small>`;
+    b.onclick = () => empezar(n);
+    $("rejilla").appendChild(b);
+  }
+}
+
+/* ---------- partida ---------- */
+const barajar = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function empezar(nivel) {
+  const m = MODOS[modo];
+  const cuantas = m.base + nivel - 1;                       // una más en cada nivel
+  let numeros;
+  if (m.salteados) numeros = barajar([...Array(99).keys()].map(i => i + 1)).slice(0, cuantas);
+  else numeros = [...Array(cuantas).keys()].map(i => i + 1);
+
+  ir("juego");
+  partida = {
+    nivel, turno: 0, fase: "mirar", pausa: false,
+    orden: numeros.slice().sort((a, b) => a - b),
+    queda: Math.ceil(cuantas * m.segundos) * 1000, ahorrado: 0
+  };
+  $("titulo").textContent = `${m.nombre} ${nivel}`;
+  $("aviso").textContent = "Mira bien…";
+  $("listo").style.visibility = "visible";
+  colocar(barajar(numeros));
+  nota(523, .2); nota(784, .3, .12);
+  arrancarReloj();
+}
+
+function colocar(numeros) {
+  const campo = $("campo");
+  campo.innerHTML = "";
+  // Casillas de una cuadrícula al azar: así nunca se pisan.
+  const cols = 4, filas = 5;
+  const casillas = barajar([...Array(cols * filas).keys()]).slice(0, numeros.length);
+  const ancho = campo.clientWidth / cols, alto = campo.clientHeight / filas;
+  const lado = Math.max(34, Math.min(68, ancho * .72, alto * .72));
+  numeros.forEach((n, i) => {
+    const c = casillas[i], b = document.createElement("button");
+    b.className = "bicho";
+    b.innerHTML = `<span>${n}</span>`;
+    const holguraX = Math.max(0, ancho - lado - 8), holguraY = Math.max(0, alto - lado - 8);
+    const x = (c % cols + .5) * ancho + (Math.random() - .5) * holguraX;
+    const y = (Math.floor(c / cols) + .5) * alto + (Math.random() - .5) * holguraY;
+    b.style.cssText = `left:${x / campo.clientWidth * 100}%;top:${y / campo.clientHeight * 100}%;width:${lado}px;height:${lado}px;font-size:${lado * .45}px;animation-delay:-${Math.random() * 3}s`;
+    b.onpointerdown = () => tocar(b, n);
+    campo.appendChild(b);
+  });
+}
+
+let reloj = null, antes = 0;
+function pararReloj() { clearInterval(reloj); reloj = null; }
+function arrancarReloj() {
+  pararReloj();
+  antes = performance.now();
+  pintarReloj();
+  reloj = setInterval(() => {
+    const ahora = performance.now();
+    partida.queda -= ahora - antes; antes = ahora;
+    if (partida.queda <= 0) apagar(); else pintarReloj();
+  }, 100);
+}
+function pintarReloj() {
+  $("reloj").textContent = partida.fase === "mirar" ? "⏱ " + Math.max(0, Math.ceil(partida.queda / 1000)) : "";
+}
+
+function apagar() {
+  if (!partida || partida.fase !== "mirar") return;
+  pararReloj();
+  partida.fase = "tocar";
+  document.querySelectorAll(".bicho").forEach(b => b.classList.add("oculta"));
+  $("listo").style.visibility = "hidden";
+  $("aviso").textContent = MODOS[modo].salteados ? "Tócalas de menor a mayor" : "Empieza por el 1";
+  pintarReloj();
+  nota(392, .4, 0, "triangle");
+}
+$("listo").onclick = () => {
+  partida.ahorrado = Math.max(0, Math.floor(partida.queda / 1000));
+  apagar();
+};
+
+function tocar(b, n) {
+  if (!partida || partida.fase !== "tocar" || partida.pausa || b.classList.contains("atrapada")) return;
+  if (n === partida.orden[partida.turno]) {
+    b.classList.remove("oculta");
+    b.classList.add("atrapada");
+    nota(ESCALA[partida.turno % ESCALA.length], .35);
+    partida.turno++;
+    if (partida.turno === partida.orden.length) terminar(true);
+  } else {
+    nota(150, .35, 0, "sawtooth", .12);
+    if (navigator.vibrate) navigator.vibrate(120);
+    b.classList.add("mal");
+    terminar(false);
+  }
+}
+
+function terminar(ganado) {
+  const p = partida;
+  p.fase = "fin";
+  if (!ganado) document.querySelectorAll(".bicho:not(.atrapada)").forEach(b => b.classList.add("revelada"));
+  const puntos = p.turno * 100 + (ganado ? 300 + p.ahorrado * 50 : 0);
+  const previa = marca(modo, p.nivel);
+  let record = previa ? previa.puntos : 0;
+  const nuevoRecord = ganado && puntos > record;
+  if (ganado) {
+    datos[modo + p.nivel] = { puntos: Math.max(puntos, record) };
+    record = datos[modo + p.nivel].puntos;
+    guardar();
+  }
+  setTimeout(() => {
+    if (partida !== p) return;   // salió mientras tanto
+    $("resultado").textContent = ganado ? "¡Todas atrapadas!" : "Has fallado";
+    $("puntos").textContent = puntos;
+    $("record").textContent = nuevoRecord ? "¡Nuevo récord!" : record ? "Tu récord: " + record : "Inténtalo otra vez.";
+    $("siguiente").style.display = ganado && p.nivel < nivelesDe(modo) ? "" : "none";
+    $("final").classList.add("visible");
+    if (ganado) [659, 784, 988, 1319].forEach((f, i) => nota(f, .3, i * .12));
+    else [330, 262, 196].forEach((f, i) => nota(f, .4, i * .18, "triangle"));
+  }, ganado ? 600 : 2000);
+}
+$("siguiente").onclick = () => empezar(partida.nivel + 1);
+
+/* ---------- pausa: la ventana tapa los números para no hacer trampa ---------- */
+function pausar() {
+  if (!partida || partida.fase === "fin" || partida.pausa) return;
+  partida.pausa = true;
+  pararReloj();
+  $("campo").style.visibility = "hidden";
+  $("enPausa").classList.add("visible");
+}
+$("pausa").onclick = pausar;
+$("seguir").onclick = () => {
+  partida.pausa = false;
+  $("enPausa").classList.remove("visible");
+  $("campo").style.visibility = "";
+  if (partida.fase === "mirar") arrancarReloj();
+};
+document.addEventListener("visibilitychange", () => { if (document.hidden) pausar(); });
+
+// Al empezar o salir de una partida, el campo vuelve a verse.
+document.querySelectorAll("[data-ir], [data-accion]").forEach(b =>
+  b.addEventListener("click", () => $("campo").style.visibility = ""));
+
+pintarSonido();
+</script>
+</body>
+</html>
